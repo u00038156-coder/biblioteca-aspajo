@@ -1,0 +1,125 @@
+﻿@using Biblioteca.web.Models
+@{
+    ViewData["Title"] = "Sistema de Gestión de Biblioteca";
+    var libros = ViewBag.Libros as IReadOnlyList<Libro> ?? Array.Empty<Libro>();
+    var usuarios = ViewBag.Usuarios as IReadOnlyList<Usuario> ?? Array.Empty<Usuario>();
+    var prestamos = ViewBag.PrestamosActivos as IReadOnlyList<Prestamo> ?? Array.Empty<Prestamo>();
+}
+
+<div class="container py-4">
+    <h1 class="mb-4">Gestión de Biblioteca</h1>
+
+    @if (TempData["Mensaje"] != null)
+    {
+        <div class="alert alert-success">@TempData["Mensaje"]</div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Error"]</div>
+    }
+
+    <div class="row g-4 mb-4">
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-header fw-bold">Registrar Libro</div>
+                <div class="card-body">
+                    <form asp-action="RegistrarLibro" method="post">
+                        <input name="titulo" class="form-control mb-2" placeholder="Título" required />
+                        <input name="autor" class="form-control mb-2" placeholder="Autor" required />
+                        <input name="isbn" class="form-control mb-2" placeholder="ISBN" required />
+                        <input name="anioPublicacion" type="number" class="form-control mb-2" placeholder="Año" value="2024" required />
+                        <input name="stockInicial" type="number" class="form-control mb-3" placeholder="Stock" value="3" min="0" required />
+                        <button type="submit" class="btn btn-primary w-100">Guardar Libro</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-header fw-bold">Registrar Usuario</div>
+                <div class="card-body">
+                    <form asp-action="RegistrarUsuario" method="post">
+                        <input name="nombreCompleto" class="form-control mb-2" placeholder="Nombre completo" required />
+                        <input name="documentoIdentidad" class="form-control mb-2" placeholder="DNI / Documento" required />
+                        <input name="correo" type="email" class="form-control mb-3" placeholder="Correo electrónico" required />
+                        <button type="submit" class="btn btn-success w-100">Guardar Usuario</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-header fw-bold">Registrar Préstamo</div>
+                <div class="card-body">
+                    <form asp-action="RegistrarPrestamo" method="post">
+                        <select name="libroId" class="form-select mb-2" required>
+                            <option value="">Seleccione un libro...</option>
+                            @foreach (var l in libros.Where(x => x.Disponible))
+                            {
+                                <option value="@l.Id">@l.Titulo (Stock: @l.StockDisponible)</option>
+                            }
+                        </select>
+                        <select name="usuarioId" class="form-select mb-2" required>
+                            <option value="">Seleccione un usuario...</option>
+                            @foreach (var u in usuarios.Where(x => x.Activo))
+                            {
+                                <option value="@u.Id">@u.NombreCompleto (@u.DocumentoIdentidad)</option>
+                            }
+                        </select>
+                        <input name="diasPrestamo" type="number" class="form-control mb-3" value="7" min="1" required />
+                        <button type="submit" class="btn btn-warning w-100">Prestar Libro</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span class="fw-bold">Catálogo de Libros (@libros.Count)</span>
+            <form method="get" class="d-flex gap-2">
+                <input name="buscar" value="@ViewBag.Buscar" class="form-control form-control-sm" placeholder="Buscar título, autor o ISBN..." />
+                <button type="submit" class="btn btn-sm btn-outline-secondary">Buscar</button>
+            </form>
+        </div>
+        <div class="card-body p-0">
+            <table class="table table-striped mb-0">
+                <thead><tr><th>ID</th><th>Título</th><th>Autor</th><th>ISBN</th><th>Stock</th></tr></thead>
+                <tbody>
+                    @foreach (var l in libros)
+                    {
+                        <tr><td>@l.Id</td><td>@l.Titulo</td><td>@l.Autor</td><td>@l.ISBN</td><td>@l.StockDisponible</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header fw-bold">Préstamos Activos (@prestamos.Count)</div>
+        <div class="card-body p-0">
+            <table class="table table-striped mb-0">
+                <thead><tr><th>ID</th><th>Libro ID</th><th>Usuario ID</th><th>Vencimiento</th><th>Acción</th></tr></thead>
+                <tbody>
+                    @foreach (var p in prestamos)
+                    {
+                        <tr>
+                            <td>@p.Id</td>
+                            <td>@p.LibroId</td>
+                            <td>@p.UsuarioId</td>
+                            <td>@p.FechaDevolucionEsperada.ToString("dd/MM/yyyy")</td>
+                            <td>
+                                <form asp-action="DevolverPrestamo" method="post">
+                                    <input type="hidden" name="prestamoId" value="@p.Id" />
+                                    <button type="submit" class="btn btn-sm btn-outline-primary">Devolver</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
