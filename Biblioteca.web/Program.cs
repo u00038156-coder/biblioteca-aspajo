@@ -1,7 +1,10 @@
+using Biblioteca.web.Services;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+builder.Services.AddSingleton<BibliotecaService>();
 
 var app = builder.Build();
 
@@ -22,8 +25,7 @@ app.MapStaticAssets();
 
 app.MapControllerRoute(
     name: "default",
-    pattern: "{controller=Home}/{action=Index}/{id?}")
+    pattern: "{controller=Biblioteca}/{action=Index}/{id?}")
     .WithStaticAssets();
-
 
 app.Run();
