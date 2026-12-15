@@ -8,6 +8,9 @@ namespace Biblioteca.web.Services
         private readonly List<Usuario> _usuarios = new();
         private readonly List<Prestamo> _prestamos = new();
         private int _nextLibroId = 1;
+        private int _nextUsuarioId = 1;
+
+        // --- GESTIÓN DE LIBROS ---
 
         public Libro RegistrarLibro(string titulo, string autor, string isbn, int anioPublicacion, int stockInicial)
         {
@@ -57,5 +60,48 @@ namespace Biblioteca.web.Services
         }
 
         public Libro? ObtenerLibroPorId(int id) => _libros.FirstOrDefault(l => l.Id == id);
+
+        // --- GESTIÓN DE USUARIOS ---
+
+        public Usuario RegistrarUsuario(string nombreCompleto, string documentoIdentidad, string correo)
+        {
+            if (string.IsNullOrWhiteSpace(nombreCompleto))
+                throw new ArgumentException("El nombre completo es obligatorio.", nameof(nombreCompleto));
+
+            if (string.IsNullOrWhiteSpace(documentoIdentidad))
+                throw new ArgumentException("El documento de identidad es obligatorio.", nameof(documentoIdentidad));
+
+            if (string.IsNullOrWhiteSpace(correo) || !correo.Contains('@'))
+                throw new ArgumentException("Debe ingresar un correo electrónico válido.", nameof(correo));
+
+            if (_usuarios.Any(u => u.DocumentoIdentidad.Equals(documentoIdentidad.Trim(), StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidOperationException($"Ya existe un usuario con el documento {documentoIdentidad}.");
+
+            var usuario = new Usuario
+            {
+                Id = _nextUsuarioId++,
+                NombreCompleto = nombreCompleto.Trim(),
+                DocumentoIdentidad = documentoIdentidad.Trim(),
+                Correo = correo.Trim(),
+                Activo = true
+            };
+
+            _usuarios.Add(usuario);
+            return usuario;
+        }
+
+        public IReadOnlyList<Usuario> ObtenerTodosLosUsuarios() => _usuarios.AsReadOnly();
+
+        public Usuario? ObtenerUsuarioPorId(int id) => _usuarios.FirstOrDefault(u => u.Id == id);
+
+        public bool DesactivarUsuario(int id)
+        {
+            var usuario = ObtenerUsuarioPorId(id);
+            if (usuario is null)
+                return false;
+
+            usuario.Activo = false;
+            return true;
+        }
     }
 }
