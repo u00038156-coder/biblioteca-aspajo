@@ -1,4 +1,4 @@
-﻿using Biblioteca.web.Models;
+using Biblioteca.web.Models;
 
 namespace Biblioteca.web.Services
 {
@@ -9,6 +9,7 @@ namespace Biblioteca.web.Services
         private readonly List<Prestamo> _prestamos = new();
         private int _nextLibroId = 1;
         private int _nextUsuarioId = 1;
+        private int _nextPrestamoId = 1;
 
         // --- GESTIÓN DE LIBROS ---
 
@@ -103,5 +104,62 @@ namespace Biblioteca.web.Services
             usuario.Activo = false;
             return true;
         }
+
+        // --- GESTIÓN DE PRÉSTAMOS Y DEVOLUCIONES ---
+
+        public Prestamo RegistrarPrestamo(int libroId, int usuarioId, int diasPrestamo = 7)
+        {
+            if (diasPrestamo <= 0)
+                throw new ArgumentException("Los días de préstamo deben ser mayores a cero.", nameof(diasPrestamo));
+
+            var libro = ObtenerLibroPorId(libroId)
+                ?? throw new InvalidOperationException("El libro especificado no existe.");
+
+            var usuario = ObtenerUsuarioPorId(usuarioId)
+                ?? throw new InvalidOperationException("El usuario especificado no existe.");
+
+            if (!usuario.Activo)
+                throw new InvalidOperationException("El usuario se encuentra inactivo y no puede solicitar préstamos.");
+
+            if (!libro.Disponible)
+                throw new InvalidOperationException("No hay ejemplares disponibles de este libro para prestar.");
+
+            libro.StockDisponible--;
+
+            var ahora = DateTime.UtcNow;
+            var prestamo = new Prestamo
+            {
+                Id = _nextPrestamoId++,
+                LibroId = libro.Id,
+                UsuarioId = usuario.Id,
+                FechaPrestamo = ahora,
+                FechaDevolucionEsperada = ahora.AddDays(diasPrestamo)
+            };
+
+            _prestamos.Add(prestamo);
+            return prestamo;
+        }
+
+        public Prestamo RegistrarDevolucion(int prestamoId)
+        {
+            var prestamo = _prestamos.FirstOrDefault(p => p.Id == prestamoId)
+                ?? throw new InvalidOperationException("El préstamo especificado no existe.");
+
+            if (prestamo.Devuelto)
+                throw new InvalidOperationException("Este préstamo ya fue devuelto anteriormente.");
+
+            var libro = ObtenerLibroPorId(prestamo.LibroId)
+                ?? throw new InvalidOperationException("No se encontró el libro asociado al préstamo.");
+
+            prestamo.FechaDevolucionReal = DateTime.UtcNow;
+            libro.StockDisponible++;
+
+            return prestamo;
+        }
+
+        public IReadOnlyList<Prestamo> ObtenerPrestamosActivos() =>
+            _prestamos.Where(p => !p.Devuelto).ToList().AsReadOnly();
+
+        public IReadOnlyList<Prestamo> ObtenerTodosLosPrestamos() => _prestamos.AsReadOnly();
     }
 }
